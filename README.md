@@ -58,7 +58,7 @@ I write Python that takes repetitive work off people's plates. Most of it falls 
   <img src="https://raw.githubusercontent.com/Aryan774-code/Aryan774-code/output/koi-pond.svg" alt="Animated koi pond drawn from my contribution calendar" width="100%">
 </p>
 
-My contribution calendar, redrawn as a pond. Every day I shipped something becomes a sakura petal on the water, brighter for busier days. A koi swims the pond one column at a time and eats the petals, leaving a ripple with each bite, then the pond refills and it starts again.
+My contribution calendar, redrawn as a pond. Every day I shipped something becomes a sakura petal on the water, brighter for busier days. A koi swims the pond one column at a time and eats the petals, leaving a ripple with each bite, then the pond refills and it starts again. The lily pads and the loose petals drifting on the breeze are scenery; only the round petals on the grid are real days.
 
 It is drawn by [`scripts/koi_pond.py`](scripts/koi_pond.py), a standard-library Python script, and redrawn once a day by the [`koi-pond.yml`](.github/workflows/koi-pond.yml) workflow.
 
