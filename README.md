@@ -6,7 +6,7 @@
 <p align="center"><i>Automating the boring work, one script at a time.</i></p>
 
 <p align="center">
-  <img src="assets/typing.svg" alt="Building tools around LLMs. Automating the boring work. Shipping tests with every repo." width="640">
+  <img src="assets/typing.svg" alt="Building tools around LLMs. Automating the boring work. Shipping tests with every repo." width="760">
 </p>
 
 <p align="center">
