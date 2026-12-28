@@ -16,9 +16,11 @@ The live mode reads a token from the GITHUB_TOKEN environment variable.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -34,12 +36,16 @@ FALLBACK_COLOURS = ["#ffc2d9", "#e56aa0", "#a8487f", "#ff8a3d", "#9fb3d9", "#5b2
 IGNORED_LANGUAGES = {"Jupyter Notebook"}
 MAX_LANGUAGES = 6
 
+ATTEMPTS = 3           # tries per API request
+RETRY_SECONDS = 2
+
 QUERY = """
-query($login: String!) {
+query($login: String!, $after: String) {
   user(login: $login) {
     followers { totalCount }
-    repositories(first: 100, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false) {
+    repositories(first: 100, after: $after, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false) {
       totalCount
+      pageInfo { hasNextPage endCursor }
       nodes {
         stargazerCount
         languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
@@ -57,9 +63,25 @@ query($login: String!) {
 """
 
 
-def fetch(user: str, token: str) -> dict:
-    """Return the stats dictionary for a user from the GraphQL API."""
-    body = json.dumps({"query": QUERY, "variables": {"login": user}}).encode()
+def load_json(request: urllib.request.Request) -> dict:
+    """Send a request and decode the JSON reply, retrying brief network failures."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            # 4xx replies (bad token, rate limit) will not improve on a retry.
+            if isinstance(exc, urllib.error.HTTPError) and exc.code < 500:
+                raise
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(RETRY_SECONDS * attempt)
+    raise AssertionError("unreachable")
+
+
+def fetch_page(user: str, token: str, after: str | None) -> dict:
+    """Return the user node for one page of up to 100 repositories."""
+    body = json.dumps({"query": QUERY, "variables": {"login": user, "after": after}}).encode()
     request = urllib.request.Request(
         "https://api.github.com/graphql",
         data=body,
@@ -69,17 +91,28 @@ def fetch(user: str, token: str) -> dict:
             "User-Agent": "stats-cards",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.load(response)
+    payload = load_json(request)
     if payload.get("errors"):
         raise RuntimeError(f"GitHub API error: {payload['errors']}")
     node = payload["data"]["user"]
     if node is None:
         raise RuntimeError(f"User {user!r} not found")
+    return node
+
+
+def fetch(user: str, token: str) -> dict:
+    """Return the stats dictionary for a user from the GraphQL API."""
+    node = fetch_page(user, token, None)
+    repos = list(node["repositories"]["nodes"])
+    page = node["repositories"]["pageInfo"]
+    while page["hasNextPage"]:
+        more = fetch_page(user, token, page["endCursor"])["repositories"]
+        repos.extend(more["nodes"])
+        page = more["pageInfo"]
 
     sizes: dict[str, int] = {}
     colours: dict[str, str] = {}
-    for repo in node["repositories"]["nodes"]:
+    for repo in repos:
         for edge in repo["languages"]["edges"]:
             name = edge["node"]["name"]
             if name in IGNORED_LANGUAGES:
@@ -92,7 +125,7 @@ def fetch(user: str, token: str) -> dict:
         "contributions": collection["contributionCalendar"]["totalContributions"],
         "commits": collection["totalCommitContributions"],
         "repositories": node["repositories"]["totalCount"],
-        "stars": sum(repo["stargazerCount"] for repo in node["repositories"]["nodes"]),
+        "stars": sum(repo["stargazerCount"] for repo in repos),
         "followers": node["followers"]["totalCount"],
         "repos_committed_to": collection["totalRepositoriesWithContributedCommits"],
         "languages": sorted(
@@ -128,7 +161,8 @@ def frame(title_jp: str, title_en: str, label: str) -> list[str]:
     """Opening tags shared by both cards: pond background and title."""
     return [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
-        f'width="{WIDTH}" height="{HEIGHT}" role="img" aria-label="{escape(label)}">',
+        f'width="{WIDTH}" height="{HEIGHT}" role="img" aria-label="{escape(label, {chr(34): "&quot;"})}">',
+        "<style>@media (prefers-reduced-motion: reduce) { .moving { display: none } }</style>"
         "<defs>"
         '<linearGradient id="pond" x1="0" y1="0" x2="1" y2="1">'
         '<stop offset="0" stop-color="#0b1730"/><stop offset="1" stop-color="#1b1140"/>'
@@ -144,15 +178,28 @@ def frame(title_jp: str, title_en: str, label: str) -> list[str]:
         f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#waves)"/>',
         f'<text x="24" y="36" fill="#ffc2d9" font-size="16" font-weight="700" font-family="{JP_FONT}">'
         f"{escape(title_jp)}  ·  {escape(title_en)}</text>",
-        '<rect x="24" y="48" width="0" height="2" rx="1" fill="#e56aa0">'
-        '<animate attributeName="width" from="0" to="120" dur="0.9s" fill="freeze"/></rect>',
+        '<rect x="24" y="48" width="120" height="2" rx="1" fill="#e56aa0">'
+        '<animate attributeName="width" from="0" to="120" dur="0.9s"/></rect>',
     ]
+
+
+def reveal(attribute: str, value: str, delay: float, length: float) -> str:
+    """Animate an attribute from 0 to its resting value after a delay.
+
+    The element itself carries the resting value, so viewers that do not run
+    SVG animations show the finished card instead of an empty one.
+    """
+    end = delay + length
+    return (
+        f'<animate attributeName="{attribute}" values="0;0;{value}" '
+        f'keyTimes="0;{delay / end:.4f};1" dur="{end:.2f}s"/>'
+    )
 
 
 def petal(x: float, delay: float, duration: float) -> str:
     """One decorative petal drifting down a card."""
     return (
-        '<g opacity="0.5">'
+        '<g class="moving" opacity="0.5">'
         f'<animateTransform attributeName="transform" type="translate" values="{x:.0f} -10;{x + 60:.0f} {HEIGHT + 10}" '
         f'dur="{duration}s" begin="-{delay}s" repeatCount="indefinite"/>'
         '<path d="M0 -5 C3.2 -3 3.2 3 0 5 C-3.2 3 -3.2 -3 0 -5 Z" fill="#ffc2d9">'
@@ -175,7 +222,7 @@ def render_stats(stats: dict, user: str) -> str:
         y = 80 + index * 23
         delay = 0.25 + index * 0.14
         parts.append(
-            f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur="0.5s" begin="{delay:.2f}s" fill="freeze"/>'
+            f'<g>{reveal("opacity", "1", delay, 0.5)}'
             f'<circle cx="31" cy="{y - 5}" r="4" fill="#e56aa0"/>'
             f'<circle cx="31" cy="{y - 5}" r="1.4" fill="#fff1c9"/>'
             f'<text x="46" y="{y}" fill="#c9d4ee" font-size="13.5" font-family="{UI_FONT}">{escape(label)}</text>'
@@ -216,8 +263,8 @@ def render_languages(stats: dict, user: str) -> str:
         width = bar_w * share
         begin = 0.3 + index * 0.15
         parts.append(
-            f'<rect x="{cursor:.1f}" y="{bar_y}" width="0" height="{bar_h}" fill="{colour}">'
-            f'<animate attributeName="width" from="0" to="{width:.1f}" dur="0.6s" begin="{begin:.2f}s" fill="freeze"/>'
+            f'<rect x="{cursor:.1f}" y="{bar_y}" width="{width:.1f}" height="{bar_h}" fill="{colour}">'
+            f'{reveal("width", f"{width:.1f}", begin, 0.6)}'
             "</rect>"
         )
         cursor += width
@@ -230,7 +277,7 @@ def render_languages(stats: dict, user: str) -> str:
         y = 110 + row * 27
         percent = f"{share * 100:.1f}%" if share >= 0.001 else "<0.1%"
         parts.append(
-            f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur="0.5s" begin="{0.5 + index * 0.12:.2f}s" fill="freeze"/>'
+            f'<g>{reveal("opacity", "1", 0.5 + index * 0.12, 0.5)}'
             f'<circle cx="{x + 6}" cy="{y - 5}" r="5.5" fill="{colour}"/>'
             f'<text x="{x + 20}" y="{y}" fill="#ffffff" font-size="14" font-family="{UI_FONT}">{escape(name)}</text>'
             f'<text x="{x + 198}" y="{y}" text-anchor="end" fill="#9fb3d9" font-size="13" font-family="{UI_FONT}">{escape(percent)}</text>'
@@ -257,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             stats = fetch(args.user, token)
-        except (urllib.error.URLError, RuntimeError, KeyError, TypeError) as exc:
+        except (OSError, http.client.HTTPException, ValueError, RuntimeError, KeyError, TypeError) as exc:
             print(f"error: could not load stats: {exc}", file=sys.stderr)
             return 1
         user = args.user

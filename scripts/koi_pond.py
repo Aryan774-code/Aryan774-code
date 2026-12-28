@@ -20,13 +20,16 @@ asks the GitHub GraphQL API for the user's public contribution calendar.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import random
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 CELL = 12          # petal tile size in px
 PITCH = 16         # distance between tile origins
@@ -34,8 +37,11 @@ PAD_X = 28
 PAD_TOP = 54
 PAD_BOTTOM = 30
 SECONDS_PER_CELL = 0.16
+SWIM_END = 0.96        # share of the loop spent swimming; the pond refills after it
 DRIFTING_PETALS = 48   # decoration, not data
 LILY_PADS = 9          # decoration, not data
+ATTEMPTS = 3           # tries per API request
+RETRY_SECONDS = 2
 
 WATER = "#12233f"
 PETALS = ["#12233f", "#5b2d5e", "#a8487f", "#e56aa0", "#ffc2d9"]
@@ -54,6 +60,22 @@ query($login: String!) {
 """
 
 
+def load_json(request: urllib.request.Request) -> dict:
+    """Send a request and decode the JSON reply, retrying brief network failures."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            # 4xx replies (bad token, rate limit) will not improve on a retry.
+            if isinstance(exc, urllib.error.HTTPError) and exc.code < 500:
+                raise
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(RETRY_SECONDS * attempt)
+    raise AssertionError("unreachable")
+
+
 def fetch_calendar(user: str, token: str) -> tuple[list[list[int]], int]:
     """Return (weeks, total) where weeks is a list of 7-item count columns."""
     body = json.dumps({"query": QUERY, "variables": {"login": user}}).encode()
@@ -66,8 +88,7 @@ def fetch_calendar(user: str, token: str) -> tuple[list[list[int]], int]:
             "User-Agent": "koi-pond",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.load(response)
+    payload = load_json(request)
     if payload.get("errors"):
         raise RuntimeError(f"GitHub API error: {payload['errors']}")
     user_node = payload["data"]["user"]
@@ -123,18 +144,24 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
     width = PAD_X * 2 + week_count * PITCH - (PITCH - CELL)
     height = PAD_TOP + 7 * PITCH - (PITCH - CELL) + PAD_BOTTOM
     order = swim_order(week_count)
-    duration = round(len(order) * SECONDS_PER_CELL, 2)
+    # The koi moves at a steady pace, so it reaches cell i after i equal steps.
+    steps = max(len(order) - 1, 1)
+    duration = round(steps * SECONDS_PER_CELL / SWIM_END, 2)
     peak = max((count for week in weeks for count in week), default=0)
-    visit_at = {cell: index / len(order) for index, cell in enumerate(order)}
+    visit_at = {cell: index / steps * SWIM_END for index, cell in enumerate(order)}
 
     parts: list[str] = []
     add = parts.append
     add(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" role="img" '
-        f'aria-label="Koi pond: {total} contributions by {user} in the last year">'
+        f'aria-label="Koi pond: {total} contributions by {escape(user, {chr(34): "&quot;"})} in the last year">'
     )
     add(
+        # Still picture for people who ask for less motion: every petal stays put.
+        "<style>@media (prefers-reduced-motion: reduce) { .moving { display: none } "
+        + " ".join(f".p{shade} {{ fill: {PETALS[shade]} !important }}" for shade in range(1, 5))
+        + " }</style>"
         "<defs>"
         '<linearGradient id="pond" x1="0" y1="0" x2="1" y2="1">'
         '<stop offset="0" stop-color="#0b1730"/><stop offset="1" stop-color="#1b1140"/>'
@@ -172,9 +199,9 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
                 add(f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="3" fill="{WATER}"/>')
                 continue
             start = visit_at[(week_index, day_index)]
-            bite = min(start + 0.004, 0.985)
+            bite = start + 0.004
             petals.append(
-                f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="6" fill="{PETALS[shade]}">'
+                f'<rect class="p{shade}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="6" fill="{PETALS[shade]}">'
                 f'<title>{count} contribution{"s" if count != 1 else ""}</title>'
                 f'<animate attributeName="fill" dur="{duration}s" repeatCount="indefinite" '
                 f'values="{PETALS[shade]};{PETALS[shade]};{WATER};{WATER};{PETALS[shade]}" '
@@ -182,9 +209,9 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
                 "</rect>"
             )
             cx, cy = centre(week_index, day_index)
-            fade = min(start + 0.02, 0.99)
+            fade = start + 0.02
             ripples.append(
-                f'<circle cx="{cx}" cy="{cy}" r="0" fill="none" stroke="#ffd6e7" stroke-width="1" opacity="0">'
+                f'<circle class="moving" cx="{cx}" cy="{cy}" r="0" fill="none" stroke="#ffd6e7" stroke-width="1" opacity="0">'
                 f'<animate attributeName="r" dur="{duration}s" repeatCount="indefinite" '
                 f'values="0;0;13;13" keyTimes="0;{start:.4f};{fade:.4f};1"/>'
                 f'<animate attributeName="opacity" dur="{duration}s" repeatCount="indefinite" '
@@ -221,7 +248,7 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
         colour = rng.choice(["#ffc2d9", "#ff9ec4", "#ffe3ee", "#f47fb0"])
         opacity = rng.uniform(0.35, 0.8)
         add(
-            f'<g opacity="{opacity:.2f}">'
+            f'<g class="moving" opacity="{opacity:.2f}">'
             f'<animateTransform attributeName="transform" type="translate" '
             f'values="{x0:.0f} -12;{x0 + drift:.0f} {height + 12}" dur="{fall:.1f}s" '
             f'begin="-{rng.uniform(0, fall):.1f}s" repeatCount="indefinite"/>'
@@ -235,7 +262,7 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
     points = [centre(week, day) for week, day in order]
     path = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in points)
     add(
-        '<g>'
+        '<g class="moving">'
         # tail
         '<path d="M-9 0 C-14 -6 -19 -7 -21 -5 C-18 -2 -18 2 -21 5 C-19 7 -14 6 -9 0 Z" fill="#ff8a3d">'
         '<animateTransform attributeName="transform" type="rotate" values="-14 -9 0;14 -9 0;-14 -9 0" '
@@ -247,7 +274,8 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
         '<path d="M-3 -4.3 C0 -5 4 -4.6 6 -3 C3 -1 0 -1 -3 -4.3 Z" fill="#ff5a36"/>'
         '<path d="M-8 1 C-6 3.8 -2 4.6 1 4.2 C-1 2 -4 1 -8 1 Z" fill="#ff8a3d"/>'
         '<circle cx="7" cy="-1.6" r="0.9" fill="#1b1140"/>'
-        f'<animateMotion dur="{duration}s" repeatCount="indefinite" rotate="auto" path="{path}"/>'
+        f'<animateMotion dur="{duration}s" repeatCount="indefinite" rotate="auto" '
+        f'calcMode="linear" keyPoints="0;1;1" keyTimes="0;{SWIM_END};1" path="{path}"/>'
         "</g>"
     )
     add("</svg>")
@@ -271,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             weeks, total = fetch_calendar(args.user, token)
-        except (urllib.error.URLError, RuntimeError, KeyError) as exc:
+        except (OSError, http.client.HTTPException, ValueError, RuntimeError, KeyError, TypeError) as exc:
             print(f"error: could not load the contribution calendar: {exc}", file=sys.stderr)
             return 1
         user = args.user
