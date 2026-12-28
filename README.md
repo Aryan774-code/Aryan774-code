@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#-character-sheet">Character sheet</a> ·
   <a href="#-koi-pond">Koi pond</a> ·
+  <a href="#-training-log">Training log</a> ·
   <a href="#-episode-list">Episodes</a> ·
   <a href="#-arc-guide">Arc guide</a> ·
   <a href="#%EF%B8%8F-skill-tree">Skill tree</a> ·
@@ -82,6 +83,17 @@ python scripts/koi_pond.py --demo --out koi-demo.svg
 ```
 
 </details>
+
+<p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
+
+## 📜 Training log
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Aryan774-code/Aryan774-code/output/stats.svg" alt="GitHub activity: contributions, commits and repositories" width="49%">
+  <img src="https://raw.githubusercontent.com/Aryan774-code/Aryan774-code/output/languages.svg" alt="Languages across my public repositories" width="49%">
+</p>
+
+Real numbers, redrawn daily by the same workflow as the pond, using [`scripts/stats_cards.py`](scripts/stats_cards.py). The language mix counts source bytes across my public, non-fork repositories; notebook files are left out because their stored output would swamp everything else.
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
