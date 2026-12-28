@@ -48,10 +48,7 @@ query($login: String!) {
     contributionsCollection {
       totalCommitContributions
       totalRepositoriesWithContributedCommits
-      contributionCalendar {
-        totalContributions
-        weeks { contributionDays { contributionCount } }
-      }
+      contributionCalendar { totalContributions }
     }
   }
 }
@@ -89,16 +86,11 @@ def fetch(user: str, token: str) -> dict:
             colours[name] = edge["node"]["color"] or ""
 
     collection = node["contributionsCollection"]
-    days = [
-        day["contributionCount"]
-        for week in collection["contributionCalendar"]["weeks"]
-        for day in week["contributionDays"]
-    ]
     return {
         "contributions": collection["contributionCalendar"]["totalContributions"],
         "commits": collection["totalCommitContributions"],
         "repositories": node["repositories"]["totalCount"],
-        "active_days": sum(1 for count in days if count > 0),
+        "repos_committed_to": collection["totalRepositoriesWithContributedCommits"],
         "languages": sorted(
             ((name, size, colours[name]) for name, size in sizes.items()),
             key=lambda item: item[1],
@@ -113,7 +105,7 @@ def demo() -> dict:
         "contributions": 412,
         "commits": 365,
         "repositories": 16,
-        "active_days": 97,
+        "repos_committed_to": 11,
         "languages": [
             ("Python", 412_000, "#3572A5"),
             ("TypeScript", 96_000, "#3178c6"),
@@ -167,7 +159,7 @@ def render_stats(stats: dict, user: str) -> str:
     rows = [
         ("Contributions, last 12 months", stats["contributions"]),
         ("Commits, last 12 months", stats["commits"]),
-        ("Days with a contribution", stats["active_days"]),
+        ("Repositories committed to, last 12 months", stats["repos_committed_to"]),
         ("Public repositories", stats["repositories"]),
     ]
     parts = frame("修行の記録", "Training log", f"GitHub activity for {user}")
