@@ -37,9 +37,11 @@ MAX_LANGUAGES = 6
 QUERY = """
 query($login: String!) {
   user(login: $login) {
+    followers { totalCount }
     repositories(first: 100, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false) {
       totalCount
       nodes {
+        stargazerCount
         languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
           edges { size node { name color } }
         }
@@ -90,6 +92,8 @@ def fetch(user: str, token: str) -> dict:
         "contributions": collection["contributionCalendar"]["totalContributions"],
         "commits": collection["totalCommitContributions"],
         "repositories": node["repositories"]["totalCount"],
+        "stars": sum(repo["stargazerCount"] for repo in node["repositories"]["nodes"]),
+        "followers": node["followers"]["totalCount"],
         "repos_committed_to": collection["totalRepositoriesWithContributedCommits"],
         "languages": sorted(
             ((name, size, colours[name]) for name, size in sizes.items()),
@@ -105,6 +109,8 @@ def demo() -> dict:
         "contributions": 412,
         "commits": 365,
         "repositories": 16,
+        "stars": 23,
+        "followers": 14,
         "repos_committed_to": 11,
         "languages": [
             ("Python", 412_000, "#3572A5"),
@@ -161,17 +167,19 @@ def render_stats(stats: dict, user: str) -> str:
         ("Commits, last 12 months", stats["commits"]),
         ("Repositories committed to, last 12 months", stats["repos_committed_to"]),
         ("Public repositories", stats["repositories"]),
+        ("Stars earned", stats["stars"]),
+        ("Followers", stats["followers"]),
     ]
     parts = frame("修行の記録", "Training log", f"GitHub activity for {user}")
     for index, (label, value) in enumerate(rows):
-        y = 84 + index * 32
-        delay = 0.25 + index * 0.18
+        y = 80 + index * 23
+        delay = 0.25 + index * 0.14
         parts.append(
             f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur="0.5s" begin="{delay:.2f}s" fill="freeze"/>'
-            f'<circle cx="31" cy="{y - 5}" r="4.5" fill="#e56aa0"/>'
-            f'<circle cx="31" cy="{y - 5}" r="1.6" fill="#fff1c9"/>'
-            f'<text x="46" y="{y}" fill="#c9d4ee" font-size="14" font-family="{UI_FONT}">{escape(label)}</text>'
-            f'<text x="{WIDTH - 24}" y="{y}" text-anchor="end" fill="#ffffff" font-size="17" font-weight="700" '
+            f'<circle cx="31" cy="{y - 5}" r="4" fill="#e56aa0"/>'
+            f'<circle cx="31" cy="{y - 5}" r="1.4" fill="#fff1c9"/>'
+            f'<text x="46" y="{y}" fill="#c9d4ee" font-size="13.5" font-family="{UI_FONT}">{escape(label)}</text>'
+            f'<text x="{WIDTH - 24}" y="{y}" text-anchor="end" fill="#ffffff" font-size="15.5" font-weight="700" '
             f'font-family="{UI_FONT}">{value:,}</text>'
             "</g>"
         )
