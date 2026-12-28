@@ -1,7 +1,7 @@
 name: Koi pond
 
-# Redraws the koi pond from the contribution calendar and publishes the SVG
-# to the "output" branch, which the profile README embeds.
+# Redraws the koi pond and the stats cards from public GitHub data and
+# publishes the SVGs to the "output" branch, which the profile README embeds.
 
 on:
   schedule:
@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/koi_pond.py"
+      - "scripts/**"
       - ".github/workflows/koi-pond.yml"
 
 permissions:
@@ -36,6 +36,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/koi_pond.py --user "${{ github.repository_owner }}" --out dist/koi-pond.svg
 
+      - name: Draw the stats cards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/stats_cards.py --user "${{ github.repository_owner }}" --out-dir dist
+
       - name: Publish to the output branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -44,6 +49,6 @@ jobs:
           git init -q -b output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add koi-pond.svg
-          git commit -q -m "Redraw koi pond"
+          git add koi-pond.svg stats.svg languages.svg
+          git commit -q -m "Redraw koi pond and stats cards"
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
