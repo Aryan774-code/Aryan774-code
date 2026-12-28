@@ -247,5 +247,9 @@ flowchart LR
 Open an issue on any repo if something breaks or could be better; I read them.
 
 <p align="center">
+  <img src="https://komarev.com/ghpvc/?username=Aryan774-code&label=VISITORS&color=e56aa0&style=for-the-badge" alt="Profile views">
+</p>
+
+<p align="center">
   <img src="assets/footer.svg" alt="Paper lanterns rising over the water at night. つづく… (to be continued)" width="100%">
 </p>
