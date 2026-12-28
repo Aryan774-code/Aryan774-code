@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Aryan774-code — Python developer, AI and automation">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#150b2e"/>
+      <stop offset="0.45" stop-color="#4a1d6b"/>
+      <stop offset="0.75" stop-color="#c2417a"/>
+      <stop offset="1" stop-color="#ff9a6b"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6e0"/>
+      <stop offset="0.7" stop-color="#ffd9c2"/>
+      <stop offset="1" stop-color="#ffb3c7"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd0e0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd0e0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffd6e7"/>
+    </linearGradient>
+    <path id="petal" d="M0 -9 C6 -6 7 3 0 9 C-7 3 -6 -6 0 -9 Z"/>
+    <style>
+      .petal { fill: #ffc2d9; opacity: 0.9; animation: fall linear infinite; }
+      .p1 { animation-duration: 9s;  animation-delay: -1s; }
+      .p2 { animation-duration: 12s; animation-delay: -5s; }
+      .p3 { animation-duration: 10s; animation-delay: -3s; }
+      .p4 { animation-duration: 14s; animation-delay: -8s; }
+      .p5 { animation-duration: 11s; animation-delay: -6s; }
+      .p6 { animation-duration: 13s; animation-delay: -2s; }
+      .p7 { animation-duration: 9.5s; animation-delay: -7s; }
+      .p8 { animation-duration: 15s; animation-delay: -11s; }
+      @keyframes fall {
+        0%   { transform: translate(0px, -40px) rotate(0deg); }
+        100% { transform: translate(-220px, 440px) rotate(540deg); }
+      }
+      .star { fill: #fff; animation: twinkle 3s ease-in-out infinite; }
+      .s2 { animation-delay: -1s; } .s3 { animation-delay: -2s; }
+      @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+      .line { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: 0; animation: streak 4s ease-in infinite; }
+      .l2 { animation-delay: -1.5s; } .l3 { animation-delay: -2.8s; }
+      @keyframes streak {
+        0% { opacity: 0; transform: translate(0, 0); }
+        10% { opacity: 0.7; }
+        30% { opacity: 0; transform: translate(-160px, 60px); }
+        100% { opacity: 0; transform: translate(-160px, 60px); }
+      }
+      .jp { font-family: "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif; }
+      .en { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+      @media (prefers-reduced-motion: reduce) {
+        .petal, .star, .line { animation: none; }
+        .line { opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1200" height="380" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <circle class="star" cx="90" cy="50" r="1.6"/>
+  <circle class="star s2" cx="210" cy="95" r="1.2"/>
+  <circle class="star s3" cx="340" cy="40" r="1.8"/>
+  <circle class="star" cx="470" cy="80" r="1.1"/>
+  <circle class="star s2" cx="600" cy="35" r="1.5"/>
+  <circle class="star s3" cx="705" cy="100" r="1.2"/>
+  <circle class="star" cx="1120" cy="60" r="1.6"/>
+  <circle class="star s2" cx="1040" cy="28" r="1.1"/>
+
+  <!-- shooting lines -->
+  <line class="line" x1="520" y1="40" x2="470" y2="58"/>
+  <line class="line l2" x1="760" y1="70" x2="715" y2="86"/>
+  <line class="line l3" x1="300" y1="110" x2="262" y2="124"/>
+
+  <!-- moon -->
+  <circle cx="930" cy="150" r="170" fill="url(#glow)"/>
+  <circle cx="930" cy="150" r="92" fill="url(#moon)"/>
+
+  <!-- far mountains -->
+  <path d="M0 290 L120 215 L230 265 L360 190 L500 270 L640 205 L770 262 L900 180 L1040 258 L1200 200 L1200 380 L0 380 Z" fill="#5b2372" opacity="0.75"/>
+  <!-- near hills -->
+  <path d="M0 330 L140 270 L300 318 L470 262 L650 322 L820 275 L1000 325 L1200 280 L1200 380 L0 380 Z" fill="#2a1145"/>
+
+  <!-- gate silhouette -->
+  <g fill="#170a2b" transform="translate(905 232)">
+    <path d="M-62 0 Q0 -14 62 0 L58 10 Q0 -2 -58 10 Z"/>
+    <rect x="-48" y="20" width="96" height="7"/>
+    <rect x="-40" y="8" width="9" height="92"/>
+    <rect x="31" y="8" width="9" height="92"/>
+  </g>
+
+  <!-- ground -->
+  <rect x="0" y="330" width="1200" height="50" fill="#170a2b"/>
+
+  <!-- title -->
+  <text class="jp" x="72" y="118" font-size="22" fill="#ffc2d9" letter-spacing="6">パイソン開発者 ・ エーアイ ・ 自動化</text>
+  <text class="en" x="70" y="192" font-size="70" font-weight="800" fill="url(#title)" stroke="#150b2e" stroke-width="1.5" paint-order="stroke">Aryan774-code</text>
+  <rect x="72" y="212" width="150" height="5" rx="2.5" fill="#ff7aa8"/>
+  <text class="en" x="72" y="254" font-size="25" font-weight="600" fill="#ffffff">Python Developer · AI &amp; Automation</text>
+  <text class="en" x="72" y="286" font-size="17" fill="#ffd6e7">LLM tooling · retrieval · agents · workflow automation</text>
+
+  <!-- petals -->
+  <g transform="translate(260 0)"><use href="#petal" class="petal p1"/></g>
+  <g transform="translate(430 0)"><use href="#petal" class="petal p2"/></g>
+  <g transform="translate(590 0)"><use href="#petal" class="petal p3"/></g>
+  <g transform="translate(740 0)"><use href="#petal" class="petal p4"/></g>
+  <g transform="translate(880 0)"><use href="#petal" class="petal p5"/></g>
+  <g transform="translate(1010 0)"><use href="#petal" class="petal p6"/></g>
+  <g transform="translate(1130 0)"><use href="#petal" class="petal p7"/></g>
+  <g transform="translate(1240 0)"><use href="#petal" class="petal p8"/></g>
+</svg>
