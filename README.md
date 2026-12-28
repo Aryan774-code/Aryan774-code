@@ -6,6 +6,10 @@
 <p align="center"><i>Automating the boring work, one script at a time.</i></p>
 
 <p align="center">
+  <img src="assets/typing.svg" alt="Building tools around LLMs. Automating the boring work. Shipping tests with every repo." width="640">
+</p>
+
+<p align="center">
   <a href="#-character-sheet">Character sheet</a> ·
   <a href="#-koi-pond">Koi pond</a> ·
   <a href="#-episode-list">Episodes</a> ·
@@ -242,6 +246,6 @@ flowchart LR
 
 Open an issue on any repo if something breaks or could be better; I read them.
 
-<p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
-
-<p align="center"><i>つづく… (to be continued)</i></p>
+<p align="center">
+  <img src="assets/footer.svg" alt="Paper lanterns rising over the water at night. つづく… (to be continued)" width="100%">
+</p>
