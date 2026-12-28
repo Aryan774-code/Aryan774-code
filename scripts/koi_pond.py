@@ -4,6 +4,9 @@ Every day with contributions becomes a sakura petal floating on a pond.
 A koi swims the pond column by column and eats the petals as it passes;
 each bite leaves a ripple. The pond refills when the loop restarts.
 
+Lily pads and loose drifting petals are added as decoration so the pond
+looks alive on quiet weeks; only the fixed round petals on the grid are data.
+
 Standard library only.
 
 Usage:
@@ -31,6 +34,8 @@ PAD_X = 28
 PAD_TOP = 54
 PAD_BOTTOM = 30
 SECONDS_PER_CELL = 0.16
+DRIFTING_PETALS = 48   # decoration, not data
+LILY_PADS = 9          # decoration, not data
 
 WATER = "#12233f"
 PETALS = ["#12233f", "#5b2d5e", "#a8487f", "#e56aa0", "#ffc2d9"]
@@ -153,7 +158,9 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
         f"{total} contributions in the last year — each petal is a day of work, and the koi eats them all</text>"
     )
 
+    rng = random.Random(week_count * 1000 + total)
     ripples: list[str] = []
+    petals: list[str] = []
     for week_index, week in enumerate(weeks):
         for day_index, count in enumerate(week):
             if count < 0:
@@ -166,7 +173,7 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
                 continue
             start = visit_at[(week_index, day_index)]
             bite = min(start + 0.004, 0.985)
-            add(
+            petals.append(
                 f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="6" fill="{PETALS[shade]}">'
                 f'<title>{count} contribution{"s" if count != 1 else ""}</title>'
                 f'<animate attributeName="fill" dur="{duration}s" repeatCount="indefinite" '
@@ -184,7 +191,46 @@ def render(weeks: list[list[int]], total: int, user: str) -> str:
                 f'values="0;0.8;0;0" keyTimes="0;{start:.4f};{fade:.4f};1"/>'
                 "</circle>"
             )
+    # Decoration only: lily pads, drawn over the water but under the petals. They are green and round so
+    # they cannot be mistaken for contribution petals.
+    grid_bottom = PAD_TOP + 7 * PITCH
+    for _ in range(LILY_PADS):
+        cx = rng.uniform(PAD_X + 20, width - PAD_X - 20)
+        cy = rng.uniform(PAD_TOP + 14, grid_bottom - 14)
+        radius = rng.uniform(11, 19)
+        turn = rng.randrange(360)
+        add(
+            f'<g transform="translate({cx:.1f} {cy:.1f}) rotate({turn})" opacity="0.8">'
+            f'<path d="M0 0 L{radius:.1f} -{radius * 0.28:.1f} A{radius:.1f} {radius:.1f} 0 1 0 '
+            f'{radius:.1f} {radius * 0.28:.1f} Z" fill="#1f6b55"/>'
+            f'<circle r="{radius * 0.45:.1f}" fill="none" stroke="#2f8f72" stroke-width="0.8" opacity="0.7"/>'
+            "</g>"
+        )
+
+    parts.extend(petals)
     parts.extend(ripples)
+
+    # Decoration only: loose sakura petals drifting across the water. They are
+    # leaf-shaped and move, unlike the fixed round petals that mark real days.
+    for _ in range(DRIFTING_PETALS):
+        x0 = rng.uniform(-40, width)
+        drift = rng.uniform(40, 150)
+        fall = rng.uniform(14, 30)
+        spin = rng.uniform(3, 7)
+        size = rng.uniform(0.9, 1.7)
+        colour = rng.choice(["#ffc2d9", "#ff9ec4", "#ffe3ee", "#f47fb0"])
+        opacity = rng.uniform(0.35, 0.8)
+        add(
+            f'<g opacity="{opacity:.2f}">'
+            f'<animateTransform attributeName="transform" type="translate" '
+            f'values="{x0:.0f} -12;{x0 + drift:.0f} {height + 12}" dur="{fall:.1f}s" '
+            f'begin="-{rng.uniform(0, fall):.1f}s" repeatCount="indefinite"/>'
+            f'<path d="M0 -5 C3.2 -3 3.2 3 0 5 C-3.2 3 -3.2 -3 0 -5 Z" fill="{colour}" '
+            f'transform="scale({size:.2f})">'
+            f'<animateTransform attributeName="transform" type="rotate" additive="sum" '
+            f'values="0;360" dur="{spin:.1f}s" repeatCount="indefinite"/>'
+            "</path></g>"
+        )
 
     points = [centre(week, day) for week, day in order]
     path = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in points)
