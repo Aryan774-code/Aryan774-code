@@ -112,6 +112,8 @@ Each project is a small, tested, readable codebase. Everything runs offline by d
 | 07 | [invoice-extractor](https://github.com/Aryan774-code/invoice-extractor) | Automation | Turn invoices into validated JSON and CSV |
 | 08 | [scrapekit](https://github.com/Aryan774-code/scrapekit) | Automation | Config-driven scraping that respects robots.txt and rate limits |
 
+**Want the details?** The [project guide](PROJECTS.md) covers what each one does, its limits and what changed in every version.
+
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
 ## 📖 Arc guide
